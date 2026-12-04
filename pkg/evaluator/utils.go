@@ -134,6 +134,7 @@ func isUndefinedError(obj value.Value) bool {
 	undefinedErrors := []string{
 		fail.ErrVariableIsUndefined,
 		fail.ErrKeyOnNonObj,
+		fail.ErrFuncNotDefined,
 	}
 
 	err, isErr := obj.(*value.Error)
