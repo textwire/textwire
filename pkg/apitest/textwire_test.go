@@ -442,6 +442,16 @@ func TestDefinedGlobalFunc(t *testing.T) {
 			map[string]any{"user": map[string]any{"name": nil}},
 		},
 		{670, `{{ defined(user.name.age) }}`, "0", map[string]any{"user": map[string]any{}}},
+		{680, `{{ defined(name.undefinedFunc()) }}`, "0", map[string]any{"name": "Anna"}},
+		{690, `{{ defined(name.len()) }}`, "1", map[string]any{"name": "Anna"}},
+		{
+			700,
+			`{{ defined(name.undefinedFunc().undefinedFunc()) }}`,
+			"0",
+			map[string]any{"name": "Anna"},
+		},
+		{710, `{{ defined(user.name.xxxx()) }}`, "0", map[string]any{"user": map[string]any{}}},
+		{720, `{{ defined(user.xxxx().xxx) }}`, "0", map[string]any{"user": map[string]any{}}},
 	}
 
 	for _, tc := range cases {
@@ -607,18 +617,6 @@ func TestErrorHandling(t *testing.T) {
 			inp:  "@for(i 0; i < 2; i++)x@end",
 			err:  fail.New(nil, "", fail.OriginPars, fail.ErrForLoopExpectInitStmt, "i"),
 			data: nil,
-		},
-		{
-			inp: `{{ defined(name.undefinedFunc()) }}`,
-			err: fail.New(
-				nil,
-				"",
-				fail.OriginEval,
-				fail.ErrFuncNotDefined,
-				value.STR_VAL,
-				"undefinedFunc",
-			),
-			data: map[string]any{"name": "Anna"},
 		},
 		{
 			inp:  `@use("someTemplate")`,
