@@ -444,6 +444,14 @@ func TestDefinedGlobalFunc(t *testing.T) {
 		{670, `{{ defined(user.name.age) }}`, "0", map[string]any{"user": map[string]any{}}},
 		{680, `{{ defined(name.undefinedFunc()) }}`, "0", map[string]any{"name": "Anna"}},
 		{690, `{{ defined(name.len()) }}`, "1", map[string]any{"name": "Anna"}},
+		{
+			700,
+			`{{ defined(name.undefinedFunc().undefinedFunc()) }}`,
+			"0",
+			map[string]any{"name": "Anna"},
+		},
+		{710, `{{ defined(user.name.xxxx()) }}`, "0", map[string]any{"user": map[string]any{}}},
+		{720, `{{ defined(user.xxxx().xxx) }}`, "0", map[string]any{"user": map[string]any{}}},
 	}
 
 	for _, tc := range cases {

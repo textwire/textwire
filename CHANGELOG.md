@@ -1,5 +1,9 @@
 # Release notes V6
 
+## v6.1.0 (2026-12-22)
+
+- ✨ `defined` checks whether a method exists or not. Closes [#136](https://codeberg.org/textwire/textwire/issues/136) by [@s1reyash](https://github.com/s1reyash).
+
 ## v6.0.6 (2026-11-23)
 
 - 🐛 Native `float32` values now use their shortest round-trip decimal representation in template output and JSON. For example, `float32(0.1)` renders as `0.1`, not `0.10000000149011612`.
