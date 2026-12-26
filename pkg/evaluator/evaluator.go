@@ -1123,6 +1123,17 @@ func (e *Evaluator) callBuiltin(
 	receiver value.Literal,
 	args []value.Literal,
 ) value.Literal {
+	if builtin.MaxArgs >= 0 && len(args) > builtin.MaxArgs {
+		return e.newError(
+			callExp,
+			ctx,
+			fail.ErrFuncMaxArgs,
+			receiver.Type(),
+			callExp.Function.Name,
+			builtin.MaxArgs,
+		)
+	}
+
 	result, err := builtin.Fn(receiver, args...)
 	if err != nil {
 		return e.newError(callExp, ctx, "%s", err.Error())
