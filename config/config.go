@@ -76,6 +76,12 @@ type Config struct {
 	// Default: 500
 	MaxComponentDepth int
 
+	// MaxLoopIterations limits each @for and @each invocation separately.
+	// Nested loops get their own limit each time they run. Only iterations
+	// that enter the loop body count. Zero inherits the app-wide setting
+	// (unlimited by default), and a negative value disables the limit.
+	MaxLoopIterations int
+
 	// usesFS is a flag to determine if user uses TemplateFS or not.
 	usesFS bool
 }
@@ -141,6 +147,10 @@ func (c *Config) Configure(opt *Config) {
 
 	if opt.MaxComponentDepth > 0 {
 		c.MaxComponentDepth = opt.MaxComponentDepth
+	}
+
+	if opt.MaxLoopIterations != 0 {
+		c.MaxLoopIterations = opt.MaxLoopIterations
 	}
 
 	c.FileWatcher = opt.FileWatcher

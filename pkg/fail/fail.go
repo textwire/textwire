@@ -73,6 +73,7 @@ const (
 	ErrReserveIsNotAllowedInComp = "@reserve() not allowed in component files - only in layouts"
 	ErrCircularReference         = "cannot assign %s to %s: assignment would create a circular reference."
 	ErrCircularValue             = "circular reference detected in '%s'"
+	ErrMaxLoopIterations         = "%s exceeds MaxLoopIterations (%d) - check the loop or increase the limit"
 	ErrMaxComponentDepth         = "@component('%s') exceeds the maximum component nesting depth of %d - check for a component that includes itself, or increase the limit with the MaxComponentDepth config option"
 
 	// Functions
