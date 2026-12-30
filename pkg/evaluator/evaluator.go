@@ -18,8 +18,9 @@ var (
 )
 
 type Evaluator struct {
-	customFunc     *config.Func
-	usingTemplates bool
+	customFunc        *config.Func
+	usingTemplates    bool
+	maxLoopIterations int
 
 	// config can be nil when Textwire is used for simple string and
 	// file evaluation. If config is not nil, it means we use templates.
@@ -38,12 +39,21 @@ type Evaluator struct {
 
 // New returns an evaluator. A nil global falls back to the shared empty one.
 func New(customFunc *config.Func, conf *config.Config, global *value.Obj) *Evaluator {
-	return &Evaluator{
+	e := &Evaluator{
 		customFunc:     customFunc,
 		config:         conf,
 		usingTemplates: conf != nil,
 		global:         global,
 	}
+	if conf != nil {
+		e.maxLoopIterations = conf.MaxLoopIterations
+	}
+	return e
+}
+
+// NewStandalone applies render settings without enabling template-only directives.
+func NewStandalone(customFunc *config.Func, limit int) *Evaluator {
+	return &Evaluator{customFunc: customFunc, maxLoopIterations: limit}
 }
 
 func (e *Evaluator) Eval(node ast.Node, ctx *Context) value.Value {
@@ -612,6 +622,7 @@ func (e *Evaluator) forDir(forDir *ast.ForDir, ctx *Context) value.Value {
 	block := value.NewBlock(blockLen)
 
 	hasCond := hasForCond(forDir.Cond)
+	limit := e.maxLoopIterations
 	parentLoop := nearestLoop(forCtx)
 	index := 0
 
@@ -624,6 +635,10 @@ func (e *Evaluator) forDir(forDir *ast.ForDir, ctx *Context) value.Value {
 
 		if hasCond && !isTruthy(cond) {
 			break
+		}
+
+		if limit > 0 && index >= limit {
+			return e.newError(forDir, forCtx, fail.ErrMaxLoopIterations, "@for", limit)
 		}
 
 		forCtx.scope.SetLoopVar(loopObj(index, -1, parentLoop))
@@ -707,10 +722,19 @@ func (e *Evaluator) eachDir(eachDir *ast.EachDir, ctx *Context) value.Value {
 		return e.Eval(eachDir.ElseBlock, eachCtx)
 	}
 
-	block := value.NewBlock(len(arrElems))
+	limit := e.maxLoopIterations
+	size := len(arrElems)
+	if limit > 0 {
+		size = min(size, limit)
+	}
+	block := value.NewBlock(size)
 	parentLoop := nearestLoop(eachCtx)
 
 	for i := range arrElems {
+		if limit > 0 && i >= limit {
+			return e.newError(eachDir, eachCtx, fail.ErrMaxLoopIterations, "@each", limit)
+		}
+
 		if err := eachCtx.scope.SetLoopVariable(varName, arrElems[i]); err != nil {
 			return e.newError(eachDir, eachCtx, "%s", err.Error())
 		}

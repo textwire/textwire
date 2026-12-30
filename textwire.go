@@ -20,6 +20,14 @@ var (
 // The function accepts a string template and data to inject into Textwire.
 // After evaluation, it returns the processed string and any error encountered.
 func EvaluateString(inp string, data map[string]any) (string, *fail.Error) {
+	// Standalone renders only need the limit. Avoid cloning all GlobalData.
+	confMu.RLock()
+	limit := userConf.MaxLoopIterations
+	confMu.RUnlock()
+	return evaluateString(inp, data, limit)
+}
+
+func evaluateString(inp string, data map[string]any, limit int) (string, *fail.Error) {
 	prog, errs := parseStr(inp)
 	if len(errs) != 0 {
 		return "", errs[0]
@@ -30,7 +38,7 @@ func EvaluateString(inp string, data map[string]any) (string, *fail.Error) {
 		return "", err
 	}
 
-	e := evaluator.New(customFunc, nil, nil)
+	e := evaluator.NewStandalone(customFunc, limit)
 	ctx := evaluator.NewContext(scope, prog.AbsPath)
 	evaluated := e.Eval(prog, ctx)
 	if evaluated.Is(value.ERR_VAL) {
@@ -45,13 +53,14 @@ func EvaluateString(inp string, data map[string]any) (string, *fail.Error) {
 // The absPath an absolute path to the Textwire file.
 // The data is a map of variables you want to inject into the Textwire.
 func EvaluateFile(absPath string, data map[string]any) (string, *fail.Error) {
-	f := file.New("", "", absPath, defaultConfig())
+	conf := defaultConfig()
+	f := file.New("", "", absPath, conf)
 	content, err := f.Content()
 	if err != nil {
 		return "", fail.FromError(err, nil, absPath, fail.OriginTpl)
 	}
 
-	res, failure := EvaluateString(content, data)
+	res, failure := evaluateString(content, data, conf.MaxLoopIterations)
 	if failure != nil {
 		return "", failure
 	}
@@ -138,8 +147,8 @@ func RegisterBoolFunc(name string, fn config.BoolCustomFunc) *fail.Error {
 }
 
 // Configure sets the app-wide defaults used by templates created afterward
-// and by EvaluateFile. Every Template keeps the config it was created with,
-// so calling Configure doesn't change templates that already exist.
+// and by EvaluateFile. MaxLoopIterations also applies to EvaluateString.
+// Every Template keeps the config it was created with.
 func Configure(opt *config.Config) {
 	confMu.Lock()
 	defer confMu.Unlock()

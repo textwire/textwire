@@ -1,5 +1,9 @@
 # Release notes V6
 
+## Unreleased
+
+- ✨ Set `MaxLoopIterations` with `Configure` or `NewTemplate` to stop a runaway `@for` or `@each` loop with a render error. Each nested loop has its own limit. The default is unlimited.
+
 ## v6.1.0 (2026-12-22)
 
 - ✨ `defined` checks whether a method exists or not. Closes [#136](https://codeberg.org/textwire/textwire/issues/136) by [@s1reyash](https://github.com/s1reyash).
